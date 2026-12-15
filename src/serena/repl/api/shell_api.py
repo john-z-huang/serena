@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 
 from serena.tools import ExecuteShellCommandTool
 from serena.util.shell import ShellCommandResult, execute_shell_command
+from serena.util.text_utils import StructuredOutput, StructuredText
 
 from ..facade import FacadeApi, facade_method
 from ..representable import Renderer, RepresentableViaRenderer
@@ -48,7 +49,8 @@ class ShellCommandOutput(RepresentableViaRenderer):
 
 class ShellCommandOutputRenderer(Renderer[ShellCommandOutput]):
     def render(self, obj: ShellCommandOutput) -> str:
-        return self._limit_length(obj.result_.model_dump_json())
+        output = StructuredOutput(status="complete", result=obj.result_.model_dump(mode="json"))
+        return self._limit_length(StructuredText(obj.result_.model_dump_json(), output))
 
 
 class ShellApi(FacadeApi):

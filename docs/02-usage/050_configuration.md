@@ -181,10 +181,22 @@ This setting applies to all tools. Successful responses with structured data ret
 Errors and responses without structured data keep their original content. Clients that read only
 `content` should use `null` (automatic), `true` (structured data and text), or `false` (text only).
 
-##### LSP queries
+##### Native tool results
 
-In the tools interface, `get_symbols_overview`, `find_symbol` and `find_referencing_symbols` return
-structured data when `structured_tool_output` is `null`, `true` or `"only"`.
+In the tools interface, the following tools return native data when `structured_tool_output` is
+`null`, `true` or `"only"`. Tool availability still depends on your context, modes and project.
+
+| Tools | Complete `structuredContent.result` |
+| --- | --- |
+| `get_symbols_overview` | Object grouping symbols by kind |
+| `find_symbol`, `find_implementations`, `find_type_hierarchy` | Array of matching symbols |
+| `find_declaration` | Object describing the defining symbol |
+| `find_referencing_symbols`, `search_for_pattern` | Object grouping references or matches by file |
+| `get_diagnostics_for_file`, `get_diagnostics_for_symbol` | Object grouping diagnostics by file, severity and symbol |
+| `list_dir`, `find_file` | Object with `files` and, for directory listings, `dirs` |
+| `list_memories` | Object with the available `memories` and `read_only_memories` lists |
+| `list_queryable_projects` | Object mapping project names to root paths |
+| `execute_shell_command` | Object with `stdout`, `stderr`, `return_code` and `cwd` |
 
 For example, a symbol overview can return the following `structuredContent` value.
 
@@ -197,11 +209,12 @@ Clients that used `JSON.parse(response.structuredContent.result)` should read
 
 | Status | Meaning of `result` |
 | --- | --- |
-| `complete` | Symbols grouped by kind, an array of symbol matches, or references grouped by file and kind. Empty results use `{}` or `[]`. |
-| `shortened` | Only the summary shown in the text, such as name paths by file, counts, or references without context. A total reference count uses `{"count": n}`. |
+| `complete` | The full object or array, including empty results such as `{}`, `[]` or `{"files": []}`. |
+| `shortened` | Only the selected summary, such as line numbers or counts per file. A reference total uses `{"count": n}`. A pattern search total uses `{"matches": n, "files": m}`. |
 | `too_long` | `null`. No summary fits within `max_answer_chars`. |
 
-Exceeding `max_matches` in `find_symbol` remains a tool error with `isError: true`.
+Plain text such as a memory body or a command's standard output remains text even if it contains valid JSON.
+Tool errors such as exceeding `max_matches` in `find_symbol` retain `isError: true` and their text in `content`, even in `"only"` mode.
 Clients supporting older servers can fall back to `content` when the status field is unavailable.
 
 

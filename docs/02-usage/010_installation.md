@@ -18,11 +18,45 @@ to be provided manually, this is mentioned in the notes below the respective lan
 (install-serena)=
 ## Installing and Initialising Serena
 
-With `uv` installed and on your PATH, install Serena with this command:
+### Installing from a local checkout
+
+To install this fork, open a terminal in the checkout root (the directory containing
+`pyproject.toml`). Check the active branch and local changes before installing.
+`uv` builds the files on disk, including uncommitted source changes.
+
+```bash
+/bin/bash -c 'git status --short --branch'
+/bin/bash -c 'uv tool install --python 3.14 .'
+```
+
+If `serena-agent` is already installed, the following command replaces the existing
+tool with the local build. Run it again after editing the source or switching branches,
+even if the package version has stayed the same.
+
+```bash
+/bin/bash -c 'uv tool install --python 3.14 --force --reinstall-package serena-agent .'
+```
+
+Verify the installed package, executable path and version.
+
+```bash
+/bin/bash -c 'uv tool list --show-paths'
+/bin/bash -c 'command -v serena && serena --version'
+```
+
+The executable path should match the `serena` entry under `serena-agent`.
+If the command is missing, run `/bin/bash -c 'uv tool update-shell'` and open a new terminal.
+Restart any running Serena MCP server or reconnect your client so it starts the new build.
+
+### Installing the published package
+
+To install the published release from PyPI, use the package name.
 
     uv tool install -p 3.13 serena-agent
 
-Upon completion, the command `serena` should be available in your terminal.
+### Initialising Serena
+
+After either installation, the command `serena` should be available in your terminal.
 
 To test the installation and initialise Serena, run one of the following commands:
 
@@ -35,7 +69,8 @@ Note that you can switch backends at any time via Serena's [configuration](050_c
 
 ## Updating Serena
 
-To update Serena to the latest version, run:
+For a local checkout, use the [reinstall command above](#installing-from-a-local-checkout).
+To update a PyPI installation to the latest release, run:
 
     uv tool upgrade serena-agent
 

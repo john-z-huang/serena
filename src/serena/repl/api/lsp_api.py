@@ -182,7 +182,7 @@ class LspSymbolRenderer(Renderer[LspSymbol]):
     def render(self, obj: LspSymbol) -> str:
         info_by_symbol = {obj.symbol: obj.info_} if obj.info_ else {}
         symbol_dict = self._collection_renderer.symbol_dicts_([obj.symbol], info_by_symbol)[0]
-        return self._limit_length(self._to_json(symbol_dict))
+        return self._limit_length(StructuredText.from_data(dict(symbol_dict)))
 
 
 class LspSymbolsOverviewRenderer(LspSymbolCollectionRenderer):
@@ -300,7 +300,7 @@ class LspDiagnostics(RepresentableViaRenderer):
 
 class LspDiagnosticsRenderer(Renderer[LspDiagnostics]):
     def render(self, obj: LspDiagnostics) -> str:
-        return self._limit_length(self._to_json(obj.grouped.get_dict()))
+        return self._limit_length(StructuredText.from_data(obj.grouped.get_dict()))
 
 
 def _is_not_low_level(symbol: LanguageServerSymbol) -> bool:

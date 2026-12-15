@@ -221,7 +221,8 @@ To achieve this, Serena offers multiple levels of (composable) configuration:
 
 **Prerequisites**. Serena is managed by *uv*, and [installing uv](https://docs.astral.sh/uv/getting-started/installation/) is the only required prerequisite.
 
-**Install Serena**. Serena is installed via uv as follows:
+**Install Serena**. To use this fork, follow the [local installation guide](docs/02-usage/010_installation.md#installing-from-a-local-checkout).
+To install the published release from PyPI, run:
 
 ```bash
 uv tool install -p 3.13 serena-agent

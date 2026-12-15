@@ -20,12 +20,11 @@ log = logging.getLogger(__name__)
 VersionPart = Literal["major", "minor", "patch"]
 #: a version part to bump or, in the case of "current", the version already reserved by the current .dev version
 VersionTarget = Literal["major", "minor", "patch", "current"]
-_VERSION_PATTERN = re.compile(r"^(?P<major>\d+)\.(?P<minor>\d+)\.(?P<patch>\d+)(\.\w+)?$")
-_INIT_VERSION_PATTERN = re.compile(r'^(?P<before>__version__\s*=\s*")(?P<version>\d+\.\d+\.\d+(?:\.\w+)?)(?P<after>"\s*)$', re.MULTILINE)
-_PYPROJECT_VERSION_PATTERN = re.compile(
-    r'(?m)^(?P<before>\[project\]\n(?:.*\n)*?^version\s*=\s*")(?P<version>\d+\.\d+\.\d+(?:\.\w+)?)(?P<after>"\s*)$'
+_VERSION_PATTERN = re.compile(
+    r"^(?P<major>\d+)\.(?P<minor>\d+)\.(?P<patch>\d+)(?:\.(?P<suffix>\w+))?(?:\+[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*)?$"
 )
-_VERSION_SUFFIX_PATTERN = re.compile(r"^\d+\.\d+\.\d+\.(?P<suffix>\w+)$")
+_INIT_VERSION_PATTERN = re.compile(r'^__version__\s*=\s*"(?P<version>[^"\n]+)"\s*$', re.MULTILINE)
+_PYPROJECT_VERSION_PATTERN = re.compile(r'(?m)^\[project\]\n(?:.*\n)*?^version\s*=\s*"(?P<version>[^"\n]+)"\s*$')
 _UNRELEASED_HEADER = "# Unreleased (main)\n"
 
 
@@ -143,11 +142,6 @@ def bump_repo_version(
             f"Version mismatch between pyproject.toml and src/serena/__init__.py: {current_version} != {init_version}"
         )
 
-    if version_target == "current" and _VERSION_SUFFIX_PATTERN.search(current_version) is None:
-        raise click.ClickException(
-            f"The current version {current_version} is not a development version, so there is no reserved version to release. "
-            f"Use major, minor or patch to bump the version instead."
-        )
     new_version = increment_version(current_version, version_target)
     if target_version_suffix is not None:
         new_version += target_version_suffix
@@ -247,6 +241,11 @@ def increment_version(version: str, version_target: VersionTarget) -> str:
         case "patch":
             return f"{major}.{minor}.{patch + 1}"
         case "current":
+            if match.group("suffix") is None:
+                raise click.ClickException(
+                    f"The current version {version} is not a development version, so there is no reserved version to release. "
+                    "Use major, minor or patch to bump the version instead."
+                )
             return f"{major}.{minor}.{patch}"
         case _:
             raise ValueError(version_target)

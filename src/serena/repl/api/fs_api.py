@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from serena.tools import CreateTextFileTool, FindFileTool, ListDirTool, ReadFileTool, SearchForPatternTool
-from serena.util.text_utils import MatchedConsecutiveLines
+from serena.util.text_utils import MatchedConsecutiveLines, StructuredOutput, StructuredText
 from solidlsp.ls_utils import TextUtils
 
 from ..facade import FacadeApi, ReferencedType, facade_method
@@ -65,7 +65,7 @@ class DirectoryListing(RepresentableViaRenderer):
 
 class DirectoryListingRenderer(Renderer[DirectoryListing]):
     def render(self, obj: DirectoryListing) -> str:
-        return self._limit_length(self._to_json({"dirs": obj.dirs, "files": obj.files}))
+        return self._limit_length(StructuredText.from_data({"dirs": obj.dirs, "files": obj.files}))
 
 
 class PatternMatches(RepresentableViaRenderer):
@@ -129,11 +129,11 @@ class PatternMatchesRenderer(Renderer[PatternMatches]):
             if truncate:
                 header = (
                     f"Matched lines (text over {self._TEXT_TRUNCATE} chars is truncated, marked with a trailing '...'); "
-                    "use read_file with the line numbers for full content:"
+                    "use read_file with the line numbers for full content"
                 )
             else:
-                header = "Matched lines per file; use read_file with the line numbers for surrounding context:"
-            return f"{header}\n{self._to_json(compact)}"
+                header = "Matched lines per file; use read_file with the line numbers for surrounding context"
+            return StructuredText.from_data(compact, header)
 
         def make_first_lines_full() -> str:
             return render_first_lines(truncate=False)
@@ -143,17 +143,21 @@ class PatternMatchesRenderer(Renderer[PatternMatches]):
 
         def make_line_numbers_only() -> str:
             numbers = {path: [m["line"] for m in lines] for path, lines in match_lines_by_file.items()}
-            return f"Match lines per file:\n{self._to_json(numbers)}"
+            return StructuredText.from_data(numbers, "Match lines per file")
 
         def make_per_file_counts() -> str:
             counts = {path: len(lines) for path, lines in match_lines_by_file.items()}
-            return f"Match counts per file:\n{self._to_json(counts)}"
+            return StructuredText.from_data(counts, "Match counts per file")
 
         def make_summary() -> str:
-            return f"Found {len(obj)} matches in {len(match_lines_by_file)} files."
+            matches, files = len(obj), len(match_lines_by_file)
+            return StructuredText(
+                f"Found {matches} matches in {files} files.",
+                StructuredOutput(status="shortened", result={"matches": matches, "files": files}),
+            )
 
         return self._limit_length(
-            self._to_json(file_to_matches),
+            StructuredText.from_data(file_to_matches),
             shortened_result_factories=[
                 make_first_lines_full,
                 make_first_lines_truncated,

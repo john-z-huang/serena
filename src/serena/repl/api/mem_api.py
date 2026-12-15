@@ -17,6 +17,7 @@ from serena.tools import (
     RenameMemoryTool,
     WriteMemoryTool,
 )
+from serena.util.text_utils import StructuredText
 
 from ..facade import FacadeApi, facade_method
 from ..representable import Renderer, RepresentableViaRenderer
@@ -51,7 +52,7 @@ class MemoryList(RepresentableViaRenderer):
 
 class MemoryListRenderer(Renderer[MemoryList]):
     def render(self, obj: MemoryList) -> str:
-        return self._limit_length(self._to_json(obj.memories_list_.to_dict()))
+        return self._limit_length(StructuredText.from_data(obj.memories_list_.to_dict()))
 
 
 class MemoryApi(FacadeApi):
