@@ -42,5 +42,6 @@ tool_description_overrides: {}
 # The `activate_project` tool will, therefore, be disabled in this case, as project switching is not allowed.
 single_project: false
 
-# whether to make MCP tools return structured output (null = auto-detect, true = always, false = never)
+# MCP tool output: null = auto-detect, true = structured and text, false = text only.
+# Set to "only" to send content: [] on successful calls that return structuredContent.
 structured_tool_output: null

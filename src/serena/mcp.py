@@ -27,7 +27,7 @@ from serena import __version__ as serena_version_str
 from serena.agent import (
     SerenaAgent,
 )
-from serena.config.context_mode import SerenaAgentContext
+from serena.config.context_mode import SerenaAgentContext, StructuredToolOutput
 from serena.config.serena_config import AgentInterface, ModeSelectionDefinition, SerenaConfig
 from serena.constants import DEFAULT_CONTEXT, SERENA_LOG_FORMAT
 from serena.language_backend import LanguageBackend
@@ -84,16 +84,16 @@ class SerenaMCPRequestContext:
 
 
 class SerenaFastMCPTool(FastMCPTool):
-    def __init__(self, tool: Tool, openai_tool_compatible: bool, structured_output: bool | None):
+    def __init__(self, tool: Tool, openai_tool_compatible: bool, structured_output: StructuredToolOutput):
         """
         :param tool: the Serena tool
         :param openai_tool_compatible: whether to process the tool schema to be compatible with OpenAI tools
             (doesn't accept integer, needs number instead, etc.). This allows using Serena MCP within Codex.
-        :param structured_output: whether to use structured output for the tool (None = auto)
+        :param structured_output: the context's MCP tool output mode
         """
         func_name = tool.get_name()
         func_doc = tool.get_apply_docstring() or ""
-        func_arg_metadata = tool.get_apply_fn_metadata(structured_output=structured_output)
+        func_arg_metadata = tool.get_apply_fn_metadata(structured_output=True if structured_output == "only" else structured_output)
         structured_query = isinstance(tool, StructuredLspQuery) and structured_output is not False
         if structured_query:
             func_arg_metadata.output_model = StructuredOutput
@@ -172,6 +172,7 @@ class SerenaFastMCPTool(FastMCPTool):
         )
 
         self._param_aliases = tool.get_param_aliases()
+        self._structured_only = structured_output == "only"
 
     async def run(
         self,
@@ -184,7 +185,11 @@ class SerenaFastMCPTool(FastMCPTool):
             if param_alias in arguments and param_name not in arguments:
                 arguments[param_name] = arguments.pop(param_alias)
 
-        return await super().run(arguments, context, convert_result)
+        # apply the output mode after the SDK has converted both plain strings and explicit tool results
+        result = await super().run(arguments, context, convert_result)
+        if self._structured_only and isinstance(result, CallToolResult) and not result.is_error and result.structured_content is not None:
+            result.content = []
+        return result
 
 
 class SerenaMCPFactory:
@@ -321,14 +326,14 @@ class SerenaMCPFactory:
         return walk(s)
 
     @staticmethod
-    def make_mcp_tool(tool: Tool, openai_tool_compatible: bool = True, structured_output: bool | None = None) -> SerenaFastMCPTool:
+    def make_mcp_tool(tool: Tool, openai_tool_compatible: bool = True, structured_output: StructuredToolOutput = None) -> SerenaFastMCPTool:
         """
         Creates an MCP tool from a Serena Tool instance.
 
         :param tool: the Serena Tool instance to convert.
         :param openai_tool_compatible: whether to process the tool schema to be compatible with OpenAI tools
             (doesn't accept integer, needs number instead, etc.). This allows using Serena MCP within codex.
-        :param structured_output: whether to use structured output for the tool (None = auto)
+        :param structured_output: the context's MCP tool output mode
         """
         return SerenaFastMCPTool(tool, openai_tool_compatible=openai_tool_compatible, structured_output=structured_output)
 
@@ -337,13 +342,13 @@ class SerenaMCPFactory:
         yield from self.agent.get_exposed_tool_instances()
 
     # noinspection PyProtectedMember
-    def _set_mcp_tools(self, mcp: FastMCP, openai_tool_compatible: bool, structured_output: bool | None) -> None:
+    def _set_mcp_tools(self, mcp: FastMCP, openai_tool_compatible: bool, structured_output: StructuredToolOutput) -> None:
         """
         Update the tools in the MCP server
 
         :param mcp: The MCP server to update
         :param openai_tool_compatible: whether to process the tool schema to be compatible with OpenAI tools
-        :param structured_output: whether to use structured output for the tools (None = auto)
+        :param structured_output: the context's MCP tool output mode
         """
         if mcp is not None:
             mcp._tool_manager._tools = {}
