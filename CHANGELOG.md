@@ -50,6 +50,8 @@ Status of the `main` branch. Changes prior to the next official version change w
     if the IDE's plugin server is not reachable.
 
 * Tools:
+  - Extend native MCP results to implementation, hierarchy, declaration and diagnostic queries,
+    file searches and listings, memory and project listings, and shell command results (#7).
   - MCP clients can read symbol overviews, symbol matches and references directly from
     `structuredContent.result` without parsing a JSON string. Set `structured_tool_output: "only"`
     in a context to omit duplicate text from successful structured responses (#5).
