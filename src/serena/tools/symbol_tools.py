@@ -42,7 +42,11 @@ class RestartLanguageServerTool(Tool, ToolMarkerOptional, LspApiMixin):
         return self._api().restart_language_server()
 
 
-class GetSymbolsOverviewTool(Tool, ToolMarkerSymbolicRead, LspApiMixin):
+class StructuredLspQuery(ToolMarkerSymbolicRead, LspApiMixin):
+    """A symbol query returning structured data alongside its text representation."""
+
+
+class GetSymbolsOverviewTool(Tool, StructuredLspQuery):
     """
     Gets an overview of the top-level symbols defined in a given file.
     """
@@ -70,7 +74,7 @@ class GetSymbolsOverviewTool(Tool, ToolMarkerSymbolicRead, LspApiMixin):
         return self._api().get_symbols_overview(relative_path, depth=depth, max_answer_chars=max_answer_chars).represent()
 
 
-class FindSymbolTool(Tool, ToolMarkerSymbolicRead, LspApiMixin):
+class FindSymbolTool(Tool, StructuredLspQuery):
     """
     Performs a global (or local) search using the language server backend.
     """
@@ -155,7 +159,7 @@ class FindSymbolTool(Tool, ToolMarkerSymbolicRead, LspApiMixin):
         return {"name_path": "name_path_pattern"}
 
 
-class FindReferencingSymbolsTool(Tool, ToolMarkerSymbolicRead, LspApiMixin):
+class FindReferencingSymbolsTool(Tool, StructuredLspQuery):
     """
     Finds symbols that reference the given symbol
     """

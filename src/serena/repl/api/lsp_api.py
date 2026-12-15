@@ -31,7 +31,7 @@ from serena.tools import (
     RestartLanguageServerTool,
     SafeDeleteSymbol,
 )
-from serena.util.text_utils import TextOutputUtils, find_text_coordinates
+from serena.util.text_utils import StructuredOutput, StructuredText, TextOutputUtils, find_text_coordinates
 from solidlsp.lsp_protocol_handler.lsp_types import SymbolKind
 
 from ..facade import SUCCESS_RESULT, FacadeApi, ReferencedType, facade_method
@@ -164,9 +164,9 @@ class LspSymbolCollectionRenderer(Renderer[LspSymbolCollection]):
 
     def render(self, obj: LspSymbolCollection) -> str:
         def create_short_result_relative_path_to_name_paths() -> str:
-            return f"Shortened result:\n{TextOutputUtils.to_json(obj.relative_path_to_name_paths_())}"
+            return StructuredText.from_data(obj.relative_path_to_name_paths_(), "Shortened result")
 
-        result = self._to_json(self._group(self.symbol_dicts_(obj.symbols, obj.info_by_symbol_)))
+        result = StructuredText.from_data(self._group(self.symbol_dicts_(obj.symbols, obj.info_by_symbol_)))
         return self._limit_length(result, shortened_result_factories=[create_short_result_relative_path_to_name_paths])
 
 
@@ -193,11 +193,11 @@ class LspSymbolsOverviewRenderer(LspSymbolCollectionRenderer):
 
     def render(self, obj: LspSymbolCollection) -> str:
         symbol_dicts = self.symbol_dicts_(obj.symbols, obj.info_by_symbol_)
-        result = self._to_json(self._group(symbol_dicts))
+        result = StructuredText.from_data(self._group(symbol_dicts))
 
         def make_kind_counts() -> str:
             kind_names = [d.get("kind", "unknown") for d in symbol_dicts]
-            return f"Symbol counts by kind:\n{self._to_json(Counter(kind_names))}"
+            return StructuredText.from_data(Counter(kind_names), "Symbol counts by kind")
 
         shortened_results: list[Callable[[], str]] = [make_kind_counts]
         if self._output_params.depth > 0:
@@ -206,7 +206,7 @@ class LspSymbolsOverviewRenderer(LspSymbolCollectionRenderer):
                 depth_0_dicts = [d.copy() for d in symbol_dicts]
                 for d in depth_0_dicts:
                     d.pop("children", None)
-                return "Depth 0 overview:\n" + self._to_json(self._group(depth_0_dicts))
+                return StructuredText.from_data(self._group(depth_0_dicts), "Depth 0 overview")
 
             shortened_results.insert(0, make_depth_0_result)
 
@@ -265,18 +265,19 @@ class LspReferenceCollectionRenderer(Renderer[LspReferenceCollection]):
                 }
             )
 
-        result = self._to_json(self._grouper.group(reference_dicts))
+        result = StructuredText.from_data(self._grouper.group(reference_dicts))
 
         # shortened result closures, from least to most aggressive shortening
         def make_refs_without_context() -> str:
-            return f"References without surrounding lines:\n{self._to_json(self._grouper.group([dict(s) for s in ref_summaries]))}"
+            return StructuredText.from_data(self._grouper.group([dict(s) for s in ref_summaries]), "References without surrounding lines")
 
         def make_per_file_counts() -> str:
             counts = Counter(str(r["relative_path"]) for r in ref_summaries)
-            return f"Reference counts per file:\n{self._to_json(counts)}"
+            return StructuredText.from_data(counts, "Reference counts per file")
 
         def make_summary() -> str:
-            return f"Found {len(ref_summaries)} references."
+            count = len(ref_summaries)
+            return StructuredText(f"Found {count} references.", StructuredOutput(status="shortened", result={"count": count}))
 
         return self._limit_length(result, shortened_result_factories=[make_refs_without_context, make_per_file_counts, make_summary])
 

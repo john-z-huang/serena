@@ -20,7 +20,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.mcpserver.server import Context
 from mcp.server.mcpserver.server import MCPServer as FastMCP
 from mcp.server.mcpserver.tools.base import Tool as FastMCPTool
-from mcp.types import ToolAnnotations
+from mcp.types import CallToolResult, TextContent, ToolAnnotations
 from sensai.util import logging
 
 from serena import __version__ as serena_version_str
@@ -31,9 +31,10 @@ from serena.config.context_mode import SerenaAgentContext
 from serena.config.serena_config import AgentInterface, ModeSelectionDefinition, SerenaConfig
 from serena.constants import DEFAULT_CONTEXT, SERENA_LOG_FORMAT
 from serena.language_backend import LanguageBackend
-from serena.tools import Tool, ToolCallError
+from serena.tools import StructuredLspQuery, Tool, ToolCallError
 from serena.util.exception import show_fatal_exception_safe
 from serena.util.logging import MemoryLogHandler
+from serena.util.text_utils import StructuredOutput, StructuredText
 
 log = logging.getLogger(__name__)
 
@@ -93,6 +94,11 @@ class SerenaFastMCPTool(FastMCPTool):
         func_name = tool.get_name()
         func_doc = tool.get_apply_docstring() or ""
         func_arg_metadata = tool.get_apply_fn_metadata(structured_output=structured_output)
+        structured_query = isinstance(tool, StructuredLspQuery) and structured_output is not False
+        if structured_query:
+            func_arg_metadata.output_model = StructuredOutput
+            func_arg_metadata.output_schema = StructuredOutput.model_json_schema()
+            func_arg_metadata.wrap_output = False
         is_async = False
         parameters = func_arg_metadata.arg_model.model_json_schema()
         if openai_tool_compatible:
@@ -127,11 +133,18 @@ class SerenaFastMCPTool(FastMCPTool):
                 param_desc = f"{param_doc.description.strip().strip('.') + '.'}"
                 properties["description"] = param_desc[0].upper() + param_desc[1:]
 
-        def execute_fn(**kwargs) -> str:
+        def execute_fn(**kwargs) -> str | CallToolResult:
             try:
-                return tool.apply_ex(log_call=True, catch_exceptions=False, **kwargs)
+                result = tool.apply_ex(log_call=True, catch_exceptions=False, **kwargs)
             except ToolCallError as e:
                 raise ToolError(e.get_error_message()) from e
+            if structured_query:
+                assert isinstance(result, StructuredText)
+                return CallToolResult(
+                    content=[TextContent(type="text", text=result)],
+                    structured_content=result.output.model_dump(mode="json"),
+                )
+            return result
 
         # Generate human-readable title from snake_case tool name
         tool_title = " ".join(word.capitalize() for word in func_name.split("_"))
