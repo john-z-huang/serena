@@ -4,10 +4,11 @@ import json
 
 from serena.jetbrains.jetbrains_plugin_client import JetBrainsPluginClientManager
 from serena.project_server import ProjectServerClient
-from serena.tools import Tool, ToolMarkerDoesNotRequireActiveProject, ToolMarkerOptional
+from serena.tools import Tool, ToolMarkerDoesNotRequireActiveProject, ToolMarkerOptional, ToolMarkerStructuredOutput
+from serena.util.text_utils import StructuredText
 
 
-class ListQueryableProjectsTool(Tool, ToolMarkerOptional, ToolMarkerDoesNotRequireActiveProject):
+class ListQueryableProjectsTool(Tool, ToolMarkerOptional, ToolMarkerDoesNotRequireActiveProject, ToolMarkerStructuredOutput):
     """
     Tool for listing all projects that can be queried by the QueryProjectTool.
     """
@@ -35,7 +36,7 @@ class ListQueryableProjectsTool(Tool, ToolMarkerOptional, ToolMarkerDoesNotRequi
 
         # return project names and roots
         result = {p.project_name: str(p.project_root) for p in relevant_projects}
-        return self._to_json(result)
+        return StructuredText.from_data(result)
 
 
 class QueryProjectTool(Tool, ToolMarkerOptional, ToolMarkerDoesNotRequireActiveProject):

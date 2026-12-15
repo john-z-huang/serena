@@ -9,7 +9,8 @@ File and file system-related tools, specifically for
 
 from typing import TYPE_CHECKING, Literal, cast
 
-from serena.tools import EditingToolWithDiagnostics, Tool, ToolMarkerOptional
+from serena.tools import EditingToolWithDiagnostics, Tool, ToolMarkerOptional, ToolMarkerStructuredOutput
+from serena.util.text_utils import StructuredText
 
 if TYPE_CHECKING:
     from serena.repl.api.edit_api import EditApi
@@ -79,7 +80,7 @@ class CreateTextFileTool(EditingToolWithDiagnostics, FsApiMixin):
             return diagnostics_context.format_result(self._api().create_text_file(relative_path, content))
 
 
-class ListDirTool(Tool, FsApiMixin):
+class ListDirTool(Tool, ToolMarkerStructuredOutput, FsApiMixin):
     """
     Lists files and directories in the given directory (optionally with recursion).
     """
@@ -99,10 +100,10 @@ class ListDirTool(Tool, FsApiMixin):
         try:
             return self._api().list_dir(relative_path, recursive, skip_ignored_files, max_answer_chars).represent()
         except FileNotFoundError as e:
-            return self._to_json({"error": str(e), "project_root": self.get_project_root()})
+            return StructuredText.from_data({"error": str(e), "project_root": self.get_project_root()})
 
 
-class FindFileTool(Tool, FsApiMixin):
+class FindFileTool(Tool, ToolMarkerStructuredOutput, FsApiMixin):
     """
     Finds files in the given relative paths
     """
@@ -116,7 +117,8 @@ class FindFileTool(Tool, FsApiMixin):
         :param skip_ignored_files: whether to skip ignored files/directories
         :return: a JSON object with the list of matching files
         """
-        return self._to_json({"files": self._api().find_file(file_mask, relative_path, skip_ignored_files=skip_ignored_files)})
+        files = self._api().find_file(file_mask, relative_path, skip_ignored_files=skip_ignored_files)
+        return StructuredText.from_data({"files": files})
 
 
 class ReplaceContentTool(EditingToolWithDiagnostics, EditApiMixin):
@@ -312,7 +314,7 @@ class InsertAtLineTool(EditingToolWithDiagnostics, ToolMarkerOptional, EditApiMi
             return diagnostics_context.format_result(self._api().insert_at_line(relative_path, line, content))
 
 
-class SearchForPatternTool(Tool, FsApiMixin):
+class SearchForPatternTool(Tool, ToolMarkerStructuredOutput, FsApiMixin):
     def apply(
         self,
         substring_pattern: str,

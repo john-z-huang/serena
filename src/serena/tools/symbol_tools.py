@@ -9,6 +9,7 @@ from serena.symbol import SymbolDictGrouper
 from serena.tools import (
     EditingToolWithDiagnostics,
     Tool,
+    ToolMarkerStructuredOutput,
     ToolMarkerSymbolicEdit,
     ToolMarkerSymbolicRead,
 )
@@ -42,7 +43,7 @@ class RestartLanguageServerTool(Tool, ToolMarkerOptional, LspApiMixin):
         return self._api().restart_language_server()
 
 
-class StructuredLspQuery(ToolMarkerSymbolicRead, LspApiMixin):
+class StructuredLspQuery(ToolMarkerSymbolicRead, ToolMarkerStructuredOutput, LspApiMixin):
     """A symbol query returning structured data alongside its text representation."""
 
 
@@ -198,7 +199,7 @@ class FindReferencingSymbolsTool(Tool, StructuredLspQuery):
         )
 
 
-class FindImplementationsTool(Tool, ToolMarkerSymbolicRead, LspApiMixin):
+class FindImplementationsTool(Tool, StructuredLspQuery):
     """
     Finds the implementations of a symbol
     """
@@ -241,7 +242,7 @@ class FindImplementationsTool(Tool, ToolMarkerSymbolicRead, LspApiMixin):
         )
 
 
-class FindTypeHierarchyTool(Tool, ToolMarkerSymbolicRead, ToolMarkerOptional, LspApiMixin):
+class FindTypeHierarchyTool(Tool, StructuredLspQuery, ToolMarkerOptional):
     """
     Finds the subtypes or supertypes of a class/interface using the language server's type hierarchy.
     """
@@ -288,7 +289,7 @@ class FindTypeHierarchyTool(Tool, ToolMarkerSymbolicRead, ToolMarkerOptional, Ls
         )
 
 
-class FindDeclarationTool(Tool, ToolMarkerSymbolicRead, LspApiMixin):
+class FindDeclarationTool(Tool, StructuredLspQuery):
     """
     Finds the declaration/definition of a symbol
     """
@@ -329,7 +330,7 @@ class FindDeclarationTool(Tool, ToolMarkerSymbolicRead, LspApiMixin):
         )
 
 
-class GetDiagnosticsForFileTool(Tool, ToolMarkerSymbolicRead, LspApiMixin):
+class GetDiagnosticsForFileTool(Tool, StructuredLspQuery):
     """
     Gets diagnostics for a file, grouped by symbol.
     """
@@ -363,7 +364,7 @@ class GetDiagnosticsForFileTool(Tool, ToolMarkerSymbolicRead, LspApiMixin):
         )
 
 
-class GetDiagnosticsForSymbolTool(Tool, ToolMarkerSymbolicRead, ToolMarkerOptional, LspApiMixin):
+class GetDiagnosticsForSymbolTool(Tool, StructuredLspQuery, ToolMarkerOptional):
     """
     Gets diagnostics for a symbol and, optionally, for symbols that reference it.
     """

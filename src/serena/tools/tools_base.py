@@ -90,6 +90,10 @@ class ToolMarkerOptional(ToolMarker):
     """
 
 
+class ToolMarkerStructuredOutput(ToolMarker):
+    """Marks tools whose successful results carry native data in a StructuredText value."""
+
+
 class ToolMarkerSymbolicRead(ToolMarker):
     """
     Marker class for tools that perform symbol read operations.

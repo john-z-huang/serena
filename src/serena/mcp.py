@@ -31,7 +31,7 @@ from serena.config.context_mode import SerenaAgentContext, StructuredToolOutput
 from serena.config.serena_config import AgentInterface, ModeSelectionDefinition, SerenaConfig
 from serena.constants import DEFAULT_CONTEXT, SERENA_LOG_FORMAT
 from serena.language_backend import LanguageBackend
-from serena.tools import StructuredLspQuery, Tool, ToolCallError
+from serena.tools import Tool, ToolCallError, ToolMarkerStructuredOutput
 from serena.util.exception import show_fatal_exception_safe
 from serena.util.logging import MemoryLogHandler
 from serena.util.text_utils import StructuredOutput, StructuredText
@@ -94,8 +94,8 @@ class SerenaFastMCPTool(FastMCPTool):
         func_name = tool.get_name()
         func_doc = tool.get_apply_docstring() or ""
         func_arg_metadata = tool.get_apply_fn_metadata(structured_output=True if structured_output == "only" else structured_output)
-        structured_query = isinstance(tool, StructuredLspQuery) and structured_output is not False
-        if structured_query:
+        use_native_output = isinstance(tool, ToolMarkerStructuredOutput) and structured_output is not False
+        if use_native_output:
             func_arg_metadata.output_model = StructuredOutput
             func_arg_metadata.output_schema = StructuredOutput.model_json_schema()
             func_arg_metadata.wrap_output = False
@@ -138,7 +138,7 @@ class SerenaFastMCPTool(FastMCPTool):
                 result = tool.apply_ex(log_call=True, catch_exceptions=False, **kwargs)
             except ToolCallError as e:
                 raise ToolError(e.get_error_message()) from e
-            if structured_query:
+            if use_native_output:
                 assert isinstance(result, StructuredText)
                 return CallToolResult(
                     content=[TextContent(type="text", text=result)],

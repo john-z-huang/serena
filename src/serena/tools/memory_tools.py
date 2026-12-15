@@ -2,7 +2,7 @@
 
 from typing import TYPE_CHECKING, Literal, cast
 
-from serena.tools import Tool, ToolMarkerCanEdit
+from serena.tools import Tool, ToolMarkerCanEdit, ToolMarkerStructuredOutput
 
 if TYPE_CHECKING:
     from serena.repl.api.mem_api import MemoryApi
@@ -54,7 +54,7 @@ class ReadMemoryTool(Tool, MemoryApiMixin):
         return self._api().read_memory(memory_name)
 
 
-class ListMemoriesTool(Tool, MemoryApiMixin):
+class ListMemoriesTool(Tool, ToolMarkerStructuredOutput, MemoryApiMixin):
     """
     Lists available memories.
     """
