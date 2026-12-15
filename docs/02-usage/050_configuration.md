@@ -165,6 +165,30 @@ You can manage contexts using the `context` command,
     serena context edit <context-name>
     serena context delete <context-name>
 
+#### Structured MCP results for LSP queries
+
+In the tools interface, `get_symbols_overview`, `find_symbol` and `find_referencing_symbols` return
+structured data alongside the existing text when the context sets `structured_tool_output` to
+`null` (automatic) or `true`. Set it to `false` for text only.
+
+For example, a symbol overview can return the following `structuredContent` value.
+
+```json
+{"status": "complete", "result": {"Class": ["User", "Item"]}}
+```
+
+Clients that used `JSON.parse(response.structuredContent.result)` should read
+`response.structuredContent.result` directly. Check `isError` first, then use `status` to interpret the data.
+
+| Status | Meaning of `result` |
+| --- | --- |
+| `complete` | Symbols grouped by kind, an array of symbol matches, or references grouped by file and kind. Empty results use `{}` or `[]`. |
+| `shortened` | Only the summary shown in the text, such as name paths by file, counts, or references without context. A total reference count uses `{"count": n}`. |
+| `too_long` | `null`. No summary fits within `max_answer_chars`. |
+
+Exceeding `max_matches` in `find_symbol` remains a tool error with `isError: true`.
+Clients supporting older servers can fall back to `content` when the status field is unavailable.
+
 
 (modes)=
 ### Modes
