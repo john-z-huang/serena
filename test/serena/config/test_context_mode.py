@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from interprompt.jinja_template import JinjaTemplate
@@ -39,6 +41,15 @@ def _render_context_prompt(context: SerenaAgentContext) -> str:
         available_markers=["ToolMarkerSymbolicRead"],
         tool_names={"find_symbol": "find_symbol", "get_symbols_overview": "get_symbols_overview"},
     )
+
+
+def test_custom_context_with_structured_output_only(tmp_path: Path) -> None:
+    path = tmp_path / "neutral.yml"
+    path.write_text('prompt: ""\nstructured_tool_output: "only"\n', encoding="utf-8")
+    context = SerenaAgentContext.load(path)
+    assert context.name == "neutral"
+    assert context.prompt == ""
+    assert context.structured_tool_output == "only"
 
 
 def test_grok_context_loads():
