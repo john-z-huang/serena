@@ -6,7 +6,7 @@ Context and Mode configuration loader
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING, Self
+from typing import TYPE_CHECKING, Literal, Self
 
 import yaml
 from sensai.util import logging
@@ -25,6 +25,8 @@ if TYPE_CHECKING:
     pass
 
 log = logging.getLogger(__name__)
+
+StructuredToolOutput = bool | Literal["only"] | None
 
 
 def looks_like_yaml_path(s: str) -> bool:
@@ -185,10 +187,15 @@ class SerenaAgentContext(ToolInclusionDefinition, ApiInclusionDefinition, ToStri
     The `activate_project` tool will, therefore, be disabled in this case, as project switching is not allowed.
     """
 
-    structured_tool_output: bool | None = None
+    structured_tool_output: StructuredToolOutput = None
     """
-    whether to use structured output for tools (None = auto)
+    MCP tool output mode (None = auto, True = structured and text, False = text, "only" = structured only)
     """
+
+    def __post_init__(self) -> None:
+        mode = self.structured_tool_output
+        if mode is not None and not isinstance(mode, bool) and mode != "only":
+            raise ValueError("structured_tool_output must be null, true, false or 'only'")
 
     def _tostring_includes(self) -> list[str]:
         return ["name"]

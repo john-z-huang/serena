@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any, Literal, Self
 
 from bs4 import BeautifulSoup
 from joblib import Parallel, delayed
+from pydantic import BaseModel
 from sensai.util.string import ToStringMixin
 
 from serena.util.file_proxy import FileCollection, FileProxy
@@ -980,6 +981,35 @@ def find_text_coordinates(content: str, regex: str, require_unique: bool = False
         return TextCoordinates(line, col)
 
 
+class StructuredOutput(BaseModel):
+    """The data visible in a tool's length-limited text representation."""
+
+    status: Literal["complete", "shortened", "too_long"]
+    result: dict[str, Any] | list[Any] | None
+
+
+class StructuredText(str):
+    """A text result carrying the corresponding data through string-based tool APIs."""
+
+    output: StructuredOutput
+
+    def __new__(cls, text: str, output: StructuredOutput) -> Self:
+        value = super().__new__(cls, text)
+        value.output = output
+        return value
+
+    def __reduce__(self) -> tuple[type[Self], tuple[str, StructuredOutput]]:
+        return type(self), (str(self), self.output)
+
+    @classmethod
+    def from_data(cls, data: dict | list, heading: str = "") -> Self:
+        """Render a full result or a labelled summary."""
+        text = TextOutputUtils.to_json(data)
+        if heading:
+            text = f"{heading}:\n{text}"
+        return cls(text, StructuredOutput(status="shortened" if heading else "complete", result=data))
+
+
 class TextOutputUtils:
     @staticmethod
     def to_json(x: Any) -> str:
@@ -1011,6 +1041,10 @@ class TextOutputUtils:
                     shortened = make_shorter()
                     candidate = f"{too_long_msg}\n{shortened}"
                     if len(candidate) <= max_answer_chars:
+                        if isinstance(shortened, StructuredText):
+                            return StructuredText(candidate, shortened.output)
                         return candidate
+            if isinstance(result, StructuredText):
+                return StructuredText(too_long_msg, StructuredOutput(status="too_long", result=None))
             result = too_long_msg
         return result

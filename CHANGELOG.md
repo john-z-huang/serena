@@ -50,6 +50,9 @@ Status of the `main` branch. Changes prior to the next official version change w
     if the IDE's plugin server is not reachable.
 
 * Tools:
+  - MCP clients can read symbol overviews, symbol matches and references directly from
+    `structuredContent.result` without parsing a JSON string. Set `structured_tool_output: "only"`
+    in a context to omit duplicate text from successful structured responses (#5).
   - Fix: Tool `get_current_config` can now be called without an active project (#2332)
 
 * Language Servers:

@@ -165,6 +165,45 @@ You can manage contexts using the `context` command,
     serena context edit <context-name>
     serena context delete <context-name>
 
+#### Structured MCP results
+
+To avoid duplicate text in clients that read `structuredContent`, set `structured_tool_output`
+in a custom context. For example, save the following as `~/.serena/contexts/neutral.yml`
+and start Serena with `--context neutral`. If the file already exists, keep its prompt and tool
+settings and update only `structured_tool_output`.
+
+```yaml
+prompt: ""
+structured_tool_output: "only"
+```
+
+This setting applies to all tools. Successful responses with structured data return `content: []`.
+Errors and responses without structured data keep their original content. Clients that read only
+`content` should use `null` (automatic), `true` (structured data and text), or `false` (text only).
+
+##### LSP queries
+
+In the tools interface, `get_symbols_overview`, `find_symbol` and `find_referencing_symbols` return
+structured data when `structured_tool_output` is `null`, `true` or `"only"`.
+
+For example, a symbol overview can return the following `structuredContent` value.
+
+```json
+{"status": "complete", "result": {"Class": ["User", "Item"]}}
+```
+
+Clients that used `JSON.parse(response.structuredContent.result)` should read
+`response.structuredContent.result` directly. Check `isError` first, then use `status` to interpret the data.
+
+| Status | Meaning of `result` |
+| --- | --- |
+| `complete` | Symbols grouped by kind, an array of symbol matches, or references grouped by file and kind. Empty results use `{}` or `[]`. |
+| `shortened` | Only the summary shown in the text, such as name paths by file, counts, or references without context. A total reference count uses `{"count": n}`. |
+| `too_long` | `null`. No summary fits within `max_answer_chars`. |
+
+Exceeding `max_matches` in `find_symbol` remains a tool error with `isError: true`.
+Clients supporting older servers can fall back to `content` when the status field is unavailable.
+
 
 (modes)=
 ### Modes
