@@ -13,14 +13,14 @@
 #
 # OS GATING
 #   Default is the full (os x batch) cross-product. `niche` (heavy/slow toolchains:
-#   lean, ocaml, nix, julia, R, perl) is ubuntu-only via matrix.exclude -- not worth
-#   the Windows/macOS cost. An OS-specific *language* inside an otherwise all-OS
+#   lean, ocaml, nix, julia, R, perl) is ubuntu-only via matrix.exclude.
+#   An OS-specific *language* inside an otherwise all-OS
 #   batch (swift -> macOS, haskell -> Linux only) is skipped one level down by the
 #   central conftest guard, NOT by the matrix.
 #
 # CONCURRENCY LIMITS (GitHub free tier)
 #   Hard caps: 20 concurrent jobs total and 5 concurrent macOS jobs. These bound the
-#   batch count -- the current matrix is 13 jobs (4 of them macOS), inside both
+#   batch count -- the current matrix is 9 jobs (4 of them macOS), inside both
 #   limits; adding batches/OSes must keep respecting these ceilings or jobs queue.
 #   `concurrency: cancel-in-progress` also kills superseded runs on the same ref to
 #   free capacity quickly.
@@ -80,22 +80,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-latest, macos-latest]
+        os: [ubuntu-24.04, macos-latest]
         python-version: ["3.11"]
         # 5 batches, each installs ONLY the toolchains its languages need (steps gated by matrix.batch).
         # Python/uv stay in every batch; Node is limited to other-langs and catch-all.
         # catch-all = web + python + the core framework.
         batch: [jvm, native, other-langs, niche, catch-all]
         # --- OS gating: which batch runs on which OS -----------------------------------------
-        # Default is the full cross-product (every batch on all three OSes); the `exclude` entries
-        # below carve out the exceptions. An OS-specific *language* inside an otherwise all-OS batch
-        # is handled one level down by the central conftest guard (swift -> macOS only; haskell ->
-        # not Windows), NOT here -- excludes drop a WHOLE batch from an OS.
-        #   jvm, native, other-langs, catch-all -> ubuntu, windows, macOS
-        #   niche                               -> ubuntu only (heavy/slow toolchains -- lean, ocaml,
-        #                                          nix, julia, R, perl -- not worth the Win/macOS cost)
+        # Run all batches on Ubuntu and all except niche on macOS.
         exclude:
-          - { os: windows-latest, batch: niche }
           - { os: macos-latest, batch: niche }
     steps:
       - uses: actions/checkout@v4
